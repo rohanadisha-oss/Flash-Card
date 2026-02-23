@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pro Poker Flash Cards</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Galada:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  background:#e5e7eb;
+  font-family:'Galada','Poppins',sans-serif;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:20px;
+}
+
+/* ===== Setup ===== */
+#setup textarea{
+  width:100%;
+  max-width:420px;
+  height:120px;
+  padding:10px;
+  border-radius:12px;
+  border:none;
+  margin-bottom:10px;
+}
+#setup button{
+  width:100%;
+  max-width:420px;
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  background:#111827;
+  color:#fff;
+  font-weight:600;
+}
+
+/* ===== Stage ===== */
+.stage{
+  margin-top:30px;
+  perspective:1400px;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+}
+
+/* ===== Poker Card ===== */
+.card{
+  width:260px;
+  height:380px;
+  border-radius:28px;
+  position:relative;
+  transform-style:preserve-3d;
+  transition:transform .6s cubic-bezier(.2,.8,.2,1);
+  cursor:pointer;
+}
+
+/* Flip */
+.card.flip{
+  transform:rotateY(180deg);
+}
+
+/* Slide Animations */
+.card.slide-left{
+  animation:slideLeft .4s ease;
+}
+.card.slide-right{
+  animation:slideRight .4s ease;
+}
+
+@keyframes slideLeft{
+  from{transform:translateX(80px)}
+  to{transform:translateX(0)}
+}
+@keyframes slideRight{
+  from{transform:translateX(-80px)}
+  to{transform:translateX(0)}
+}
+
+/* Faces */
+.face{
+  position:absolute;
+  inset:0;
+  border-radius:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:20px;
+  color:#E3ff00;
+  font-weight:600;
+  backface-visibility:hidden;
+
+  backdrop-filter:blur(25px);
+  box-shadow:
+    0 25px 60px rgba(0,0,0,.25),
+    inset 0 0 0 1px rgba(255,255,255,.3);
+}
+
+.front{
+  background:linear-gradient(135deg,#3b82f6,#06b6d4,#10b981);
+}
+.back{
+  transform:rotateY(180deg);
+  background:linear-gradient(135deg,#f97316,#fb7185,#a78bfa);
+}
+
+.content{
+  font-size:20px;
+  line-height:1.4;
+}
+
+/* ===== Controls ===== */
+.nav{
+  margin-top:20px;
+  display:flex;
+  gap:12px;
+}
+.nav button{
+  padding:10px 18px;
+  border:none;
+  border-radius:10px;
+  background:#111827;
+  color:#fff;
+  font-weight:600;
+}
+
+/* Progress */
+.progress{
+  margin-top:12px;
+  font-weight:600;
+  font-size:14px;
+  opacity:.7;
+}
+</style>
+</head>
+
+<body>
+
+<!-- INPUT -->
+<div id="setup">
+<textarea id="input" placeholder="Question | Answer
+Capital of India? | New Delhi
+HTML stands for? | HyperText Markup Language"></textarea>
+<button onclick="start()">Start Cards</button>
+</div>
+
+<!-- STAGE -->
+<div class="stage" id="stage">
+  <div class="card" id="card" onclick="flipCard()"></div>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="nav">
+    <button onclick="prev()">⬅ Previous</button>
+    <button onclick="next()">Next ➡</button>
+    <button onclick="shuffleCards()">🔀 Shuffle</button>
+  </div>
+</div>
+
+<script>
+let cards=[];
+let index=0;
+
+function start(){
+  const lines=document.getElementById("input").value
+    .split("\n")
+    .filter(l=>l.includes("|"));
+
+  cards=lines.map(l=>{
+    const [q,a]=l.split("|");
+    return {q:q.trim(),a:a.trim()};
+  });
+
+  if(!cards.length) return alert("Invalid format");
+
+  document.getElementById("setup").style.display="none";
+  document.getElementById("stage").style.display="flex";
+  render();
+}
+
+function render(direction){
+  const card=document.getElementById("card");
+  card.classList.remove("flip","slide-left","slide-right");
+
+  if(direction==="next"){
+    card.classList.add("slide-left");
+  }
+  if(direction==="prev"){
+    card.classList.add("slide-right");
+  }
+
+  card.innerHTML=`
+    <div class="face front">
+      <div class="content">${cards[index].q}</div>
+    </div>
+    <div class="face back">
+      <div class="content">${cards[index].a}</div>
+    </div>
+  `;
+
+  document.getElementById("progress").innerText=
+    `${index+1} / ${cards.length}`;
+}
+
+function flipCard(){
+  document.getElementById("card").classList.toggle("flip");
+}
+
+function next(){
+  index=(index+1)%cards.length;
+  render("next");
+}
+
+function prev(){
+  index=(index-1+cards.length)%cards.length;
+  render("prev");
+}
+
+/* Shuffle with animation */
+function shuffleCards(){
+  const card=document.getElementById("card");
+
+  card.style.transition="transform .4s";
+  card.style.transform="rotateZ(10deg) translateX(40px)";
+  
+  setTimeout(()=>{
+    cards.sort(()=>Math.random()-0.5);
+    index=0;
+    card.style.transform="rotateZ(0) translateX(0)";
+    render();
+  },400);
+}
+</script>
+
+</body>
+</html>
